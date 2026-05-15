@@ -1,0 +1,111 @@
+---
+import { SITE } from '../consts';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="site-footer__inner container">
+    <div class="site-footer__col">
+      <h3 class="site-footer__heading">{SITE.name}</h3>
+      <p class="site-footer__tag">{SITE.tagline}</p>
+    </div>
+
+    <div class="site-footer__col">
+      <p class="eyebrow site-footer__eyebrow">Visit</p>
+      <p class="site-footer__line">{SITE.address.street}</p>
+      <p class="site-footer__line">{SITE.address.city} {SITE.address.postcode}</p>
+    </div>
+
+    <div class="site-footer__col">
+      <p class="eyebrow site-footer__eyebrow">Hours</p>
+      {SITE.hours.map(h => (
+        <p class="site-footer__line">
+          <span class="site-footer__day">{h.day}</span>
+          <span class="site-footer__time">{h.hours}</span>
+        </p>
+      ))}
+    </div>
+
+    <div class="site-footer__col">
+      <p class="eyebrow site-footer__eyebrow">Contact</p>
+      <p class="site-footer__line">
+        <a href={`tel:${SITE.phone.replace(/\s/g, '')}`}>{SITE.phoneDisplay}</a>
+      </p>
+      <p class="site-footer__line">
+        <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="site-footer__base">
+    <div class="container site-footer__base-inner">
+      <p>&copy; {year} {SITE.name}. All rights reserved.</p>
+      <p>Bermondsey, London.</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    margin-top: var(--space-5xl);
+  }
+  .site-footer__inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2xl);
+    padding-block: var(--space-3xl);
+  }
+  @media (min-width: 640px) {
+    .site-footer__inner { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1024px) {
+    .site-footer__inner { grid-template-columns: repeat(4, 1fr); }
+  }
+  .site-footer__heading {
+    font-family: var(--font-display);
+    color: var(--color-paper);
+    font-size: 1.5rem;
+    margin-bottom: var(--space-xs);
+  }
+  .site-footer__tag {
+    color: var(--color-rule);
+    font-style: italic;
+    font-family: var(--font-display);
+  }
+  .site-footer__eyebrow {
+    color: var(--color-accent);
+    margin-bottom: var(--space-sm);
+  }
+  .site-footer__line {
+    font-size: 0.9375rem;
+    color: var(--color-rule);
+    margin-bottom: var(--space-2xs);
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+  .site-footer__day { color: var(--color-paper); }
+  .site-footer__time { color: var(--color-rule); }
+  .site-footer__line a {
+    color: var(--color-rule);
+  }
+  .site-footer__line a:hover {
+    color: var(--color-accent);
+  }
+  .site-footer__base {
+    border-top: 1px solid #333030;
+  }
+  .site-footer__base-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding-block: var(--space-lg);
+    font-size: 0.8125rem;
+    color: var(--color-mute);
+  }
+  @media (min-width: 640px) {
+    .site-footer__base-inner { flex-direction: row; justify-content: space-between; }
+  }
+</style>

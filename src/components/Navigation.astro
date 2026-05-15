@@ -1,0 +1,118 @@
+---
+import { SITE } from '../consts';
+
+const pathname = Astro.url.pathname;
+const isActive = (href: string) => {
+  if (href === '/') return pathname === '/' || pathname === '';
+  return pathname.startsWith(href);
+};
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/services', label: 'Services' },
+  { href: '/blog', label: 'Journal' },
+  { href: '/contact', label: 'Contact' },
+];
+---
+
+<header class="site-nav">
+  <div class="site-nav__inner container">
+    <a href="/" class="site-nav__brand" aria-label={`${SITE.name} home`}>
+      <span class="site-nav__brand-mark">H<span class="site-nav__brand-amp">&amp;</span>B</span>
+      <span class="site-nav__brand-word">{SITE.name}</span>
+    </a>
+
+    <nav class="site-nav__links" aria-label="Primary">
+      {links.map(link => (
+        <a
+          href={link.href}
+          class:list={["site-nav__link", { "site-nav__link--active": isActive(link.href) }]}
+          aria-current={isActive(link.href) ? 'page' : undefined}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+
+    <a href="/contact" class="site-nav__cta btn btn-primary">Book Now</a>
+  </div>
+</header>
+
+<style>
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .site-nav__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    padding-block: var(--space-md);
+  }
+  .site-nav__brand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    letter-spacing: 0.02em;
+  }
+  .site-nav__brand-mark {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--color-ink);
+    line-height: 1;
+  }
+  .site-nav__brand-amp {
+    color: var(--color-accent);
+    font-style: italic;
+    padding-inline: 0.05em;
+  }
+  .site-nav__brand-word {
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--color-mute);
+  }
+  .site-nav__links {
+    display: none;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+  @media (min-width: 768px) {
+    .site-nav__links { display: flex; }
+  }
+  .site-nav__link {
+    color: var(--color-ink);
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 500;
+    padding-block: var(--space-xs);
+    border-bottom: 1px solid transparent;
+    transition: border-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  }
+  .site-nav__link:hover {
+    color: var(--color-accent);
+  }
+  .site-nav__link--active {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+  }
+  .site-nav__cta {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.75rem;
+  }
+  @media (max-width: 767px) {
+    .site-nav__brand-word { display: none; }
+  }
+</style>

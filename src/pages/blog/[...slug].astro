@@ -1,0 +1,28 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+import RicosViewer from '../../components/RicosViewer';
+import { getPostBySlug } from '../../lib/blog';
+
+export const wixMetadata = {
+  appDefId: "14bcded7-0066-7c35-14d7-466cb3f09103",
+  pageIdentifier: "wix.blog.sub_pages.post",
+  identifiers: { slug: "BLOG.POST.SLUG" },
+};
+
+const { slug } = Astro.params;
+const post = slug ? await getPostBySlug(slug) : null;
+
+if (!post) {
+  return Astro.redirect('/blog');
+}
+---
+
+<BlogPost
+  title={post.title}
+  description={post.excerpt}
+  pubDate={post.pubDate}
+  heroImage={post.coverImageUrl}
+  tags={post.tags}
+>
+  <RicosViewer client:only="react" content={post.richContent} />
+</BlogPost>

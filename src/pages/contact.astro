@@ -1,0 +1,247 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactForm from '../components/ContactForm';
+import { SITE } from '../consts';
+import { forms } from '@wix/forms';
+import { auth } from '@wix/essentials';
+
+let formId = '';
+let formFields: any[] = [];
+
+try {
+  const elevatedListForms = auth.elevate(forms.listForms);
+  const { forms: result } = await elevatedListForms('wix.form_app.form');
+  if (result && result.length > 0) {
+    formId = result[0]._id!;
+    const raw = result[0].fields ?? [];
+    formFields = raw
+      .filter((f: any) => f.view?.fieldType !== 'SUBMIT_BUTTON')
+      .map((f: any) => {
+        const fieldType = f.view?.fieldType ?? '';
+        const hasOptions = f.view?.options && f.view.options.length > 0;
+        let componentType = 'TEXT_INPUT';
+        if (fieldType === 'CONTACTS_PHONE') componentType = 'PHONE_INPUT';
+        else if (fieldType === 'TEXTAREA' || fieldType === 'GENERAL_TEXTAREA') componentType = 'TEXTAREA';
+        else if (hasOptions) componentType = 'DROPDOWN';
+
+        return {
+          label: f.view?.label ?? '',
+          target: f.target ?? '',
+          required: f.validation?.required ?? false,
+          componentType,
+          identifier: fieldType,
+          options: hasOptions
+            ? f.view.options.map((o: any) => ({ value: o.value, label: o.label }))
+            : undefined,
+        };
+      });
+  }
+} catch (err) {
+  console.error('[contact] form discovery failed:', err);
+}
+---
+
+<Layout
+  title={`Contact — ${SITE.name}`}
+  description="Get in touch with HONE Barbers, Bermondsey Street, London SE1."
+>
+  <div class="contact-hero">
+    <img src="/images/hot-towel-shave.jpg" alt="Hot towel shave at HONE Barbers" loading="eager" />
+  </div>
+
+  <section class="contact-page">
+    <div class="container contact-page__inner">
+      <div class="contact-page__info">
+        <p class="eyebrow">Get in Touch</p>
+        <hr class="editorial-rule" />
+        <h1>Drop us a line.</h1>
+        <p class="contact-page__lede">
+          Book an appointment, ask about a service, or just say hello. We typically
+          reply within one working day. For something urgent, give us a ring.
+        </p>
+
+        <div class="contact-page__details">
+          <div class="contact-page__detail">
+            <p class="eyebrow">Visit</p>
+            <p>{SITE.address.street}<br/>{SITE.address.city} {SITE.address.postcode}</p>
+          </div>
+          <div class="contact-page__detail">
+            <p class="eyebrow">Call</p>
+            <p><a href={`tel:${SITE.phone.replace(/\s/g, '')}`}>{SITE.phoneDisplay}</a></p>
+          </div>
+          <div class="contact-page__detail">
+            <p class="eyebrow">Email</p>
+            <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+          </div>
+          <div class="contact-page__detail">
+            <p class="eyebrow">Hours</p>
+            <p>
+              Tue–Sat 9:00–19:00<br/>
+              <span class="contact-page__closed">Closed Sunday &amp; Monday</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="contact-page__form-wrap">
+        {formId ? (
+          <ContactForm client:load formId={formId} fields={formFields} />
+        ) : (
+          <div class="contact-page__fallback">
+            <p>Our contact form isn't quite live yet. In the meantime:</p>
+            <p>
+              <strong>Email:</strong> <a href={`mailto:${SITE.email}`}>{SITE.email}</a><br/>
+              <strong>Phone:</strong> <a href={`tel:${SITE.phone.replace(/\s/g, '')}`}>{SITE.phoneDisplay}</a>
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style is:global>
+  /* Contact hero banner */
+  .contact-hero {
+    width: 100%;
+    height: 280px;
+    overflow: hidden;
+  }
+  @media (min-width: 768px) { .contact-hero { height: 360px; } }
+  .contact-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  /* Contact page layout */
+  .contact-page {
+    padding-block: var(--space-4xl);
+  }
+  .contact-page__inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3xl);
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .contact-page__inner { grid-template-columns: 1fr 1fr; gap: var(--space-4xl); }
+  }
+  .contact-page__info h1 { margin-block: var(--space-md) var(--space-lg); }
+  .contact-page__lede {
+    color: var(--color-ink-soft);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    max-width: 42ch;
+    margin-bottom: var(--space-2xl);
+  }
+  .contact-page__details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xl);
+  }
+  .contact-page__detail .eyebrow {
+    color: var(--color-accent);
+    margin-bottom: var(--space-xs);
+  }
+  .contact-page__detail p {
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .contact-page__closed { color: var(--color-mute); font-style: italic; }
+
+  .contact-page__form-wrap {
+    padding: var(--space-2xl);
+    background: var(--color-paper-muted);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+  }
+  .contact-page__fallback {
+    color: var(--color-ink-soft);
+  }
+  .contact-page__fallback p { margin-bottom: var(--space-md); }
+
+  /* Contact form (React island) */
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+  }
+  .contact-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+  .contact-form__label {
+    font-family: var(--font-label);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--color-ink);
+    font-weight: 600;
+    margin-bottom: var(--space-xs);
+  }
+  .contact-form__req {
+    color: var(--color-accent);
+    margin-left: 0.25em;
+  }
+  .contact-form__input,
+  .contact-form__textarea {
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    transition: border-color 180ms var(--ease-out);
+  }
+  .contact-form__input:focus,
+  .contact-form__textarea:focus {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+  .contact-form__textarea {
+    min-height: 130px;
+    resize: vertical;
+    font-family: var(--font-body);
+  }
+  .contact-form__input--error {
+    border-color: var(--color-danger);
+  }
+  .contact-form__error {
+    font-size: 0.8125rem;
+    color: var(--color-danger);
+    margin-top: var(--space-xs);
+  }
+  .contact-form__error--global {
+    text-align: center;
+    padding: var(--space-sm);
+    background: rgba(176, 65, 62, 0.08);
+    border-radius: var(--radius-sm);
+  }
+  .contact-form__submit {
+    width: 100%;
+    margin-top: var(--space-sm);
+  }
+  .contact-form__submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .contact-form__success {
+    padding: var(--space-xl);
+    text-align: center;
+  }
+  .contact-form__success h3 {
+    color: var(--color-accent);
+    font-style: italic;
+    margin-bottom: var(--space-md);
+  }
+  .contact-form__success p {
+    color: var(--color-ink-soft);
+    line-height: 1.65;
+  }
+</style>

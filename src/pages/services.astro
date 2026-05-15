@@ -1,0 +1,176 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SERVICES, SITE } from '../consts';
+---
+
+<Layout title={`Services — ${SITE.name}`} description="Classic Cut, Skin Fade, Hot Towel Shave, The Full Works. Four services done with craft.">
+  <section class="services-hero">
+    <div class="services-hero__bg">
+      <img src="/images/fade-cut.jpg" alt="Barber giving a precision skin fade" loading="eager" />
+    </div>
+    <div class="container services-hero__content">
+      <p class="eyebrow">The Menu</p>
+      <hr class="editorial-rule" />
+      <h1>Four services.<br/>Done properly.</h1>
+      <p class="services-hero__lede">
+        Every appointment starts with a conversation. Tell us what you're after, or
+        ask for advice — we've cut a lot of heads over the years and have opinions.
+      </p>
+    </div>
+  </section>
+
+  <section class="services-list">
+    <div class="container">
+      {SERVICES.map((s, i) => (
+        <article id={s.slug} class="service-row">
+          <div class="service-row__index">
+            <span class="service-row__num">{String(i + 1).padStart(2, '0')}</span>
+          </div>
+          <div class="service-row__body">
+            <div class="service-row__heading">
+              <h2 class="service-row__name">{s.name}</h2>
+              <div class="service-row__meta">
+                <span class="service-row__duration eyebrow">{s.duration}</span>
+                <span class="service-row__price">{s.price}</span>
+              </div>
+            </div>
+            <p class="service-row__desc">{s.description}</p>
+            <a href="/contact" class="btn btn-primary service-row__cta">Book {s.name}</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="services-foot">
+    <div class="container services-foot__inner">
+      <hr class="editorial-rule" />
+      <h2>Not sure what suits you?</h2>
+      <p>
+        We do free consultations. Walk in any day we're open, or drop us a message —
+        we'll have a look and suggest what'll work for your hair and face shape.
+      </p>
+      <a href="/contact" class="btn btn-secondary">Get in Touch</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .services-hero {
+    position: relative;
+    background: var(--color-ink);
+    overflow: hidden;
+  }
+  .services-hero__bg {
+    position: absolute;
+    inset: 0;
+  }
+  .services-hero__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.3;
+  }
+  .services-hero__content {
+    position: relative;
+    z-index: 1;
+    padding-block: var(--space-4xl) var(--space-2xl);
+  }
+  .services-hero h1 {
+    margin-bottom: var(--space-lg);
+    line-height: 1.05;
+    color: var(--color-paper);
+  }
+  .services-hero .eyebrow { color: var(--color-rule); }
+  .services-hero .editorial-rule { border-top-color: var(--color-accent); }
+  .services-hero__lede {
+    max-width: 42ch;
+    font-size: 1.125rem;
+    color: var(--color-rule);
+    line-height: 1.6;
+  }
+
+  .services-list {
+    padding-block: var(--space-2xl) var(--space-4xl);
+  }
+  .service-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+    padding-block: var(--space-2xl);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .service-row:last-child { border-bottom: none; }
+  @media (min-width: 768px) {
+    .service-row {
+      grid-template-columns: 6rem 1fr;
+      gap: var(--space-2xl);
+      align-items: start;
+    }
+  }
+  .service-row__num {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    color: var(--color-accent);
+    line-height: 1;
+    font-style: italic;
+  }
+  .service-row__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+  }
+  .service-row__name {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+  }
+  .service-row__meta {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-md);
+  }
+  .service-row__duration { color: var(--color-mute); }
+  .service-row__price {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    color: var(--color-accent);
+  }
+  .service-row__desc {
+    color: var(--color-ink-soft);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    max-width: 52ch;
+    margin-bottom: var(--space-lg);
+  }
+  .service-row__cta {
+    align-self: start;
+  }
+
+  .services-foot {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding-block: var(--space-4xl);
+  }
+  .services-foot__inner { max-width: 38rem; }
+  .services-foot h2 {
+    color: var(--color-paper);
+    margin-block: var(--space-md);
+  }
+  .services-foot p {
+    color: var(--color-rule);
+    font-size: 1.0625rem;
+    margin-bottom: var(--space-lg);
+    line-height: 1.65;
+  }
+  .services-foot .editorial-rule { border-top-color: var(--color-accent); }
+  .services-foot .btn-secondary {
+    color: var(--color-paper);
+    border-color: var(--color-paper);
+  }
+  .services-foot .btn-secondary:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+</style>

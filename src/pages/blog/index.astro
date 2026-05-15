@@ -1,0 +1,173 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { queryBlogPosts } from '../../lib/blog';
+import { SITE } from '../../consts';
+
+let posts: Awaited<ReturnType<typeof queryBlogPosts>> = [];
+try {
+  posts = await queryBlogPosts();
+} catch (e) {
+  console.warn('[blog] query failed:', e);
+}
+---
+
+<Layout
+  title={`The Journal — ${SITE.name}`}
+  description="Notes on barbering, grooming, and life on Bermondsey Street. From the chairs at HONE."
+>
+  <div class="blog-hero">
+    <img src="/images/tools-flatlay.jpg" alt="Barber tools arranged on leather surface" loading="eager" />
+  </div>
+
+  <section class="blog-listing">
+    <div class="container">
+      <header class="blog-listing__head">
+        <p class="eyebrow">The Journal</p>
+        <hr class="editorial-rule" />
+        <h1>Notes from the chairs.</h1>
+        <p class="blog-listing__sub">
+          Grooming tips, shop stories, and a record of what's happening between cuts.
+        </p>
+      </header>
+
+      {posts.length === 0 ? (
+        <p class="blog-listing__empty">
+          No posts yet — check back soon, or come in for a chat in the meantime.
+        </p>
+      ) : (
+        <div class="blog-listing__grid">
+          {posts.map(post => (
+            <a href={`/blog/${post.slug}/`} class="blog-listing__card">
+              {post.coverImageUrl && (
+                <div class="blog-listing__cover">
+                  <img src={post.coverImageUrl} alt={post.title} loading="lazy" />
+                </div>
+              )}
+              <div class="blog-listing__body">
+                <div class="blog-listing__meta">
+                  <FormattedDate date={post.pubDate} />
+                  {post.category && <span class="blog-listing__cat">{post.category}</span>}
+                </div>
+                <h2 class="blog-listing__title">{post.title}</h2>
+                {post.excerpt && <p class="blog-listing__excerpt">{post.excerpt}</p>}
+                <span class="blog-listing__more">Read →</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .blog-hero {
+    width: 100%;
+    height: 240px;
+    overflow: hidden;
+  }
+  @media (min-width: 768px) { .blog-hero { height: 320px; } }
+  .blog-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .blog-listing { padding-block: var(--space-4xl); }
+  .blog-listing__head { max-width: 48rem; margin-bottom: var(--space-3xl); }
+  .blog-listing__head h1 { margin-block: var(--space-sm) var(--space-md); }
+  .blog-listing__sub {
+    color: var(--color-mute);
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .blog-listing__empty {
+    text-align: center;
+    color: var(--color-mute);
+    font-size: 1.125rem;
+    padding-block: var(--space-4xl);
+    font-style: italic;
+  }
+
+  .blog-listing__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-xl);
+  }
+  @media (min-width: 640px) { .blog-listing__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .blog-listing__grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .blog-listing__card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--color-ink);
+    background: var(--color-paper-muted);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: all 250ms var(--ease-out);
+  }
+  .blog-listing__card:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+  }
+  .blog-listing__cover {
+    aspect-ratio: 16/9;
+    background: var(--color-rule);
+    overflow: hidden;
+  }
+  .blog-listing__cover img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 350ms var(--ease-out);
+  }
+  .blog-listing__card:hover .blog-listing__cover img { transform: scale(1.04); }
+  .blog-listing__body {
+    padding: var(--space-lg);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .blog-listing__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    color: var(--color-mute);
+    font-size: 0.8125rem;
+    margin-bottom: var(--space-sm);
+  }
+  .blog-listing__cat {
+    color: var(--color-accent);
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .blog-listing__title {
+    font-size: 1.375rem;
+    margin-bottom: var(--space-sm);
+    line-height: 1.2;
+  }
+  .blog-listing__excerpt {
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-bottom: var(--space-md);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+  .blog-listing__more {
+    margin-top: auto;
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+</style>
