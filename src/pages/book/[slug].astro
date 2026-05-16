@@ -1,0 +1,278 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SITE } from '../../consts';
+import {
+  getBookingServiceBySlug,
+  listSlotsForDay,
+  type BookingSlot,
+  type BookingService,
+} from '../../lib/bookings';
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect('/services');
+
+let service: BookingService | null = null;
+try {
+  service = await getBookingServiceBySlug(slug);
+} catch (e) {
+  console.warn('[book] service lookup failed:', e);
+}
+if (!service) return Astro.redirect('/services');
+
+const TZ = 'Europe/London';
+
+function todayInTz(timezone: string): string {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return fmt.format(new Date());
+}
+
+function addDays(localDate: string, delta: number): string {
+  const [y, m, d] = localDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + delta);
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatLongDate(localDate: string): string {
+  const [y, m, d] = localDate.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+const today = todayInTz(TZ);
+const dateParam = Astro.url.searchParams.get('date');
+const isValidDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam);
+const date = isValidDate ? dateParam! : today;
+const prevDate = addDays(date, -1);
+const nextDate = addDays(date, 1);
+const isPast = date < today;
+
+let slots: BookingSlot[] = [];
+let slotError: string | null = null;
+if (!isPast) {
+  try {
+    slots = await listSlotsForDay(service.id, date, TZ);
+  } catch (e) {
+    console.warn('[book] slot fetch failed:', e);
+    slotError = 'Could not load availability for this day. Please try another date.';
+  }
+}
+
+const fullDateLabel = formatLongDate(date);
+const showPrev = prevDate >= today;
+---
+
+<Layout
+  title={`Book ${service.name} — ${SITE.name}`}
+  description={`Book a ${service.name} appointment at HONE Barbers.`}
+>
+  <section class="book-hero">
+    <div class="container book-hero__inner">
+      <a href="/services" class="book-hero__back">← All services</a>
+      <p class="eyebrow">Book an Appointment</p>
+      <hr class="editorial-rule" />
+      <h1 class="book-hero__title">{service.name}</h1>
+      <div class="book-hero__meta">
+        <span class="book-hero__price">{service.price}</span>
+        <span class="book-hero__divider">·</span>
+        <span class="book-hero__duration">{service.duration} min</span>
+      </div>
+      {service.description && <p class="book-hero__desc">{service.description}</p>}
+    </div>
+  </section>
+
+  <section class="book-slots">
+    <div class="container">
+      <div class="book-slots__head">
+        <div>
+          <p class="eyebrow">Pick a time</p>
+          <h2 class="book-slots__date">{fullDateLabel}</h2>
+        </div>
+        <nav class="book-slots__nav" aria-label="Choose date">
+          {showPrev ? (
+            <a class="book-slots__nav-btn" href={`/book/${service.slug}?date=${prevDate}`}>← Prev</a>
+          ) : (
+            <span class="book-slots__nav-btn book-slots__nav-btn--disabled" aria-disabled="true">← Prev</span>
+          )}
+          <a class="book-slots__nav-btn" href={`/book/${service.slug}?date=${today}`}>Today</a>
+          <a class="book-slots__nav-btn" href={`/book/${service.slug}?date=${nextDate}`}>Next →</a>
+        </nav>
+      </div>
+
+      {slotError && <p class="book-slots__error">{slotError}</p>}
+
+      {!slotError && slots.length === 0 && (
+        <div class="book-slots__empty">
+          <p>No availability for {fullDateLabel}.</p>
+          <p>HONE Barbers is closed on Sundays and Mondays. Try another day, or <a href="/contact">get in touch</a>.</p>
+        </div>
+      )}
+
+      {slots.length > 0 && (
+        <div class="book-slots__grid">
+          {slots.map(slot => (
+            <form method="POST" action="/api/book" class="book-slot-form">
+              <input type="hidden" name="serviceId" value={slot.serviceId} />
+              <input type="hidden" name="scheduleId" value={slot.scheduleId} />
+              <input type="hidden" name="localStartDate" value={slot.localStartDate} />
+              <input type="hidden" name="localEndDate" value={slot.localEndDate} />
+              <input type="hidden" name="resourceId" value={slot.resourceId ?? ''} />
+              <input type="hidden" name="resourceName" value={slot.resourceName ?? ''} />
+              <input type="hidden" name="returnTo" value={Astro.url.pathname + Astro.url.search} />
+              <button type="submit" class="book-slot" disabled={!slot.bookable}>
+                <span class="book-slot__time">{slot.startTimeLabel}</span>
+                {slot.resourceName && <span class="book-slot__staff">{slot.resourceName}</span>}
+              </button>
+            </form>
+          ))}
+        </div>
+      )}
+
+      <p class="book-slots__footnote">
+        Payments are taken in person at the shop. You'll be redirected to confirm your booking details.
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .book-hero {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding-block: var(--space-3xl) var(--space-2xl);
+  }
+  .book-hero__back {
+    display: inline-block;
+    color: var(--color-rule);
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: var(--space-lg);
+  }
+  .book-hero__back:hover { color: var(--color-accent); }
+  .book-hero .editorial-rule { border-top-color: var(--color-accent); }
+  .book-hero__title {
+    color: var(--color-paper);
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    margin-block: var(--space-sm) var(--space-md);
+  }
+  .book-hero__meta {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-md);
+    font-family: var(--font-display);
+    margin-bottom: var(--space-md);
+  }
+  .book-hero__price { font-size: 1.5rem; color: var(--color-accent); }
+  .book-hero__divider { color: var(--color-rule); }
+  .book-hero__duration { color: var(--color-rule); font-style: italic; }
+  .book-hero__desc {
+    color: var(--color-rule);
+    max-width: 52ch;
+    line-height: 1.6;
+  }
+
+  .book-slots {
+    padding-block: var(--space-3xl) var(--space-4xl);
+  }
+  .book-slots__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--space-lg);
+    margin-bottom: var(--space-2xl);
+  }
+  .book-slots__date {
+    margin-top: var(--space-sm);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .book-slots__nav { display: flex; gap: var(--space-xs); }
+  .book-slots__nav-btn {
+    display: inline-block;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    text-decoration: none;
+    transition: all 180ms var(--ease-out);
+  }
+  .book-slots__nav-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+  .book-slots__nav-btn--disabled { opacity: 0.4; pointer-events: none; }
+
+  .book-slots__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--space-sm);
+    margin-bottom: var(--space-2xl);
+  }
+  .book-slot-form { margin: 0; }
+  .book-slot {
+    width: 100%;
+    padding: var(--space-md) var(--space-sm);
+    background: var(--color-paper-muted);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    transition: all 180ms var(--ease-out);
+    font-family: inherit;
+  }
+  .book-slot:hover:not(:disabled) {
+    background: var(--color-paper);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+  }
+  .book-slot:disabled { opacity: 0.5; cursor: not-allowed; }
+  .book-slot__time {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+  }
+  .book-slot__staff {
+    font-size: 0.75rem;
+    color: var(--color-mute);
+  }
+
+  .book-slots__empty {
+    padding: var(--space-2xl);
+    background: var(--color-paper-muted);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink-soft);
+    text-align: center;
+  }
+  .book-slots__empty p { margin-bottom: var(--space-sm); }
+  .book-slots__empty a { color: var(--color-accent); }
+  .book-slots__error {
+    padding: var(--space-lg);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    color: var(--color-mute);
+    font-style: italic;
+  }
+  .book-slots__footnote {
+    color: var(--color-mute);
+    font-size: 0.875rem;
+    font-style: italic;
+    text-align: center;
+  }
+</style>
