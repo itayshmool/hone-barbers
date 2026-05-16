@@ -1,14 +1,22 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import { SITE, SERVICES } from '../consts';
+import { SITE } from '../consts';
 import { queryBlogPosts } from '../lib/blog';
+import { listBookingServices, type BookingService } from '../lib/bookings';
 
 let recentPosts: Awaited<ReturnType<typeof queryBlogPosts>> = [];
 try {
   recentPosts = await queryBlogPosts(2);
 } catch (e) {
   console.warn('[home] blog query failed:', e);
+}
+
+let services: BookingService[] = [];
+try {
+  services = await listBookingServices();
+} catch (e) {
+  console.warn('[home] services query failed:', e);
 }
 ---
 
@@ -29,7 +37,7 @@ try {
         A modern neighbourhood barber on Bermondsey Street. Classic cuts, skin fades, hot towel shaves — done properly, by hands that have done this six years and counting.
       </p>
       <div class="hero__actions">
-        <a href="/contact" class="btn btn-primary">Book an Appointment</a>
+        <a href="/services" class="btn btn-primary">Book an Appointment</a>
         <a href="/services" class="btn btn-secondary">See the Menu</a>
       </div>
     </div>
@@ -51,15 +59,15 @@ try {
       </div>
 
       <div class="services-preview__grid">
-        {SERVICES.map(s => (
-          <a href={`/services#${s.slug}`} class="service-card">
+        {services.map(s => (
+          <a href={`/book/${s.slug}`} class="service-card">
             <div class="service-card__top">
               <h3 class="service-card__name">{s.name}</h3>
               <span class="service-card__price">{s.price}</span>
             </div>
-            <p class="service-card__blurb">{s.blurb}</p>
+            <p class="service-card__blurb">{s.tagLine || s.description}</p>
             <div class="service-card__bottom">
-              <span class="eyebrow service-card__duration">{s.duration}</span>
+              <span class="eyebrow service-card__duration">{s.duration} min</span>
               <span class="service-card__arrow">→</span>
             </div>
           </a>
