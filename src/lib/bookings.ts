@@ -1,4 +1,4 @@
-import { services, availabilityTimeSlots } from "@wix/bookings";
+import { services, availabilityCalendar } from "@wix/bookings";
 import { redirects } from "@wix/redirects";
 
 export interface BookingService {
@@ -16,14 +16,10 @@ export interface BookingService {
 }
 
 export interface BookingSlot {
-  serviceId: string;
-  scheduleId: string;
-  localStartDate: string;
-  localEndDate: string;
   startTimeLabel: string;
   bookable: boolean;
   resourceName?: string;
-  resourceId?: string;
+  entry: any;
 }
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -77,60 +73,80 @@ export async function getBookingServiceBySlug(slug: string): Promise<BookingServ
   return match ? mapService(match) : null;
 }
 
+function getTzOffsetMs(date: Date, timezone: string): number {
+  const dtf = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const parts = dtf.formatToParts(date);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
+  const localAsUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+  );
+  return localAsUtc - date.getTime();
+}
+
+function localDateToUtcRange(localDate: string, timezone: string): { start: string; end: string } {
+  const [y, m, d] = localDate.split("-").map(Number);
+  const naiveUtc = new Date(Date.UTC(y, m - 1, d, 0, 0, 0));
+  const offsetMs = getTzOffsetMs(naiveUtc, timezone);
+  const start = new Date(naiveUtc.getTime() - offsetMs);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function formatStartTime(isoUtc: string, timezone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(isoUtc));
+}
+
 export async function listSlotsForDay(
   serviceId: string,
   localDate: string,
   timezone = "Europe/London",
 ): Promise<BookingSlot[]> {
-  const fromLocalDate = `${localDate}T00:00:00`;
-  const toLocalDate = `${localDate}T23:59:59`;
+  const { start, end } = localDateToUtcRange(localDate, timezone);
 
-  const response: any = await availabilityTimeSlots.listAvailabilityTimeSlots({
-    serviceId,
-    fromLocalDate,
-    toLocalDate,
-    timeZone: timezone,
-    bookable: true,
-  });
+  const response: any = await availabilityCalendar.queryAvailability(
+    {
+      filter: {
+        serviceId: [serviceId],
+        startDate: start,
+        endDate: end,
+      },
+    },
+    { timezone },
+  );
 
-  const slots = (response.timeSlots ?? []) as any[];
-  return slots.map((slot) => {
-    const resource = slot.availableResources?.[0]?.resources?.[0];
-    return {
-      serviceId: slot.serviceId,
-      scheduleId: slot.scheduleId,
-      localStartDate: slot.localStartDate,
-      localEndDate: slot.localEndDate,
-      startTimeLabel: slot.localStartDate.slice(11, 16),
-      bookable: slot.bookable === true,
-      resourceName: resource?.name,
-      resourceId: resource?._id,
-    };
-  });
+  const entries = (response.availabilityEntries ?? []) as any[];
+  return entries.map((entry) => ({
+    startTimeLabel: formatStartTime(entry.slot.startDate, timezone),
+    bookable: entry.bookable === true,
+    resourceName: entry.slot?.resource?.name,
+    entry,
+  }));
 }
 
 export async function createBookingRedirect(
-  slot: BookingSlot,
+  slotAvailability: any,
   postFlowUrl: string,
   timezone = "Europe/London",
 ): Promise<string> {
-  const slotAvailability: any = {
-    slot: {
-      serviceId: slot.serviceId,
-      scheduleId: slot.scheduleId,
-      startDate: `${slot.localStartDate}Z`,
-      endDate: `${slot.localEndDate}Z`,
-      timezone,
-    },
-    bookable: true,
-  };
-  if (slot.resourceId || slot.resourceName) {
-    slotAvailability.slot.resource = {
-      _id: slot.resourceId,
-      name: slot.resourceName,
-    };
-  }
-
   const result: any = await redirects.createRedirectSession({
     bookingsCheckout: { slotAvailability, timezone },
     callbacks: { postFlowUrl },

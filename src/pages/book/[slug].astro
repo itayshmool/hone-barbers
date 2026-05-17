@@ -121,12 +121,7 @@ const showPrev = prevDate >= today;
         <div class="book-slots__grid">
           {slots.map(slot => (
             <form method="POST" action="/api/book" class="book-slot-form">
-              <input type="hidden" name="serviceId" value={slot.serviceId} />
-              <input type="hidden" name="scheduleId" value={slot.scheduleId} />
-              <input type="hidden" name="localStartDate" value={slot.localStartDate} />
-              <input type="hidden" name="localEndDate" value={slot.localEndDate} />
-              <input type="hidden" name="resourceId" value={slot.resourceId ?? ''} />
-              <input type="hidden" name="resourceName" value={slot.resourceName ?? ''} />
+              <input type="hidden" name="slot" value={JSON.stringify(slot.entry)} />
               <input type="hidden" name="returnTo" value={Astro.url.pathname + Astro.url.search} />
               <button type="submit" class="book-slot" disabled={!slot.bookable}>
                 <span class="book-slot__time">{slot.startTimeLabel}</span>
